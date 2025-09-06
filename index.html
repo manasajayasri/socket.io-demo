@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+  <head><title>Rooms Demo</title></head>
+  <body>
+    <div>
+      <input id="room" placeholder="room name (e.g., general)" />
+      <button id="joinBtn">Join</button>
+      <button id="leaveBtn">Leave</button>
+      <span id="count"></span>
+    </div>
+
+    <ul id="messages"></ul>
+
+    <form id="form">
+      <input id="input" autocomplete="off" placeholder="message to room" />
+      <button>Send</button>
+    </form>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io(); // default namespace "/"
+
+      const roomInput = document.getElementById('room');
+      const joinBtn = document.getElementById('joinBtn');
+      const leaveBtn = document.getElementById('leaveBtn');
+      const form = document.getElementById('form');
+      const input = document.getElementById('input');
+      const messages = document.getElementById('messages');
+      const count = document.getElementById('count');
+
+      let currentRoom = null;
+
+      joinBtn.onclick = () => {
+        currentRoom = roomInput.value.trim();
+        if (currentRoom) socket.emit('join-room', currentRoom);
+      };
+
+      leaveBtn.onclick = () => {
+        if (currentRoom) socket.emit('leave-room', currentRoom);
+        currentRoom = null;
+      };
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!currentRoom || !input.value) return;
+        socket.emit('room-message', { room: currentRoom, text: input.value });
+        input.value = '';
+      });
+
+      socket.on('chat message', (msg) => add(msg));
+      socket.on('system', (msg) => add(`🔔 ${msg}`));
+      socket.on('room-count', ({ room, count: n }) => {
+        if (room === currentRoom) count.textContent = `(${n} online)`;
+      });
+
+      function add(text) {
+        const li = document.createElement('li');
+        li.textContent = text;
+        messages.appendChild(li);
+        window.scrollTo(0, document.body.scrollHeight);
+      }
+    </script>
+  </body>
+</html>
